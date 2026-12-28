@@ -59,4 +59,4 @@ The scripts drive a real browser, print what they find and save screenshots to `
 
 ## Work on it
 
-Create a branch, open a pull request, and never commit real patient data, passwords or keys. Merging here updates the GitHub version once GitHub Pages is on. The Claude version is published separately.
+Create a branch, open a pull request, and never commit real patient data, passwords or keys. After changing any file in `js/` or `style.css`, run `npm run stamp` before you commit, so returning visitors get the new files. Merging here updates the GitHub version within a few minutes. The Claude version is published separately.
