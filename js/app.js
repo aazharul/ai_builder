@@ -62,11 +62,14 @@ function follow() {
   }, () => { sync.following = false; });
 }
 
-/* ---------- Claude ---------- */
+/* ---------- the AI: Claude inside Claude, or the visitor's own key anywhere else ---------- */
+const { llm } = Tulu, needsAI = () => llm.on && !llm.ready();
+const connectAI = then => llm.open($('#modal'), ok => { if (location.hash === '#build') paintBuild(); say(ok ? 'Connected.' : 'Key removed.'); if (ok) then?.(); });
 const gotSample = window.claude ? window.claude.use('sample').catch(() => null) : Promise.resolve(null);
-const WHY = { not_granted: 'Tulu needs your permission to use Claude. Reload the page and choose Allow.', sampling_disabled: 'Claude is not available for this account.', rate_limited: 'Claude is busy or your usage limit is reached. Try again in a few minutes.', session_expired: 'Sign in to Claude again, then retry.', refused: 'Claude declined this request. Try wording it differently.', invalid_json: 'The answer came back incomplete. Try again.', none: 'Building with AI works only when this page is open in Claude.' };
-async function claudeCall(prompt, opts = {}) { const s = await gotSample; if (!s) throw { code: 'none' }; return opts.json ? s.json(prompt, { cache: false, signal: opts.signal, effort: opts.effort }) : s(prompt, { cache: false, signal: opts.signal, onText: opts.onText }); }
-const askInApp = app => async (q, ctx, gate) => { try { const h = Tulu.data.hideNames(store, JSON.stringify({ q, ctx })), safe = JSON.parse(h.text); return h.restore((await claudeCall(ai.assistant(app, gate, safe.q, safe.ctx))).text); } catch (e) { throw new Error(WHY[e.code] ?? 'The assistant could not answer. Try again.'); } };
+const WHY = { not_granted: 'Tulu needs your permission to use Claude. Reload the page and choose Allow.', sampling_disabled: 'Claude is not available for this account.', rate_limited: 'Claude is busy or your usage limit is reached. Try again in a few minutes.', session_expired: 'Sign in to Claude again, then retry.', refused: 'Claude declined this request. Try wording it differently.', invalid_json: 'The answer came back incomplete. Try again.', none: 'Claude is not available on this page.' };
+async function claudeCall(prompt, opts = {}) { if (llm.on) { const r = await llm.ask(prompt, opts); if (!opts.json) return r; const j = !r.truncated && ai.json(r.text); if (!j) throw { code: 'invalid_json' }; return j; }
+  const s = await gotSample; if (!s) throw { code: 'none' }; return opts.json ? s.json(prompt, { cache: false, signal: opts.signal, effort: opts.effort }) : s(prompt, { cache: false, signal: opts.signal, onText: opts.onText }); }
+const askInApp = app => async (q, ctx, gate) => { try { const h = Tulu.data.hideNames(store, JSON.stringify({ q, ctx })), safe = JSON.parse(h.text); return h.restore((await claudeCall(ai.assistant(app, gate, safe.q, safe.ctx))).text); } catch (e) { throw new Error(WHY[e.code] ?? e.say ?? 'The assistant could not answer. Try again.'); } };
 
 /* ---------- screen state ---------- */
 const ui = { runs: [], writing: null, app: null, tab: 'app', role: null, full: false, side: 'talk', busy: null, text: '' };
@@ -82,7 +85,7 @@ function route() {
   document.querySelectorAll('nav a').forEach(x => x.classList.toggle('on', x.hash === '#' + (h.startsWith('app-') ? 'build' : /^(see|care|review)/.test(h) || !h ? 'home' : h)));
   const u = h.startsWith('use-') && h.slice(4); document.body.classList.toggle('using', !!u); ui.using = null;
   if (u) { ui.role = null; return paintUse(apps.find(x => x.id === u)); }
-  if (a) { ui.app = a; ui.tab = 'app'; ui.role = null; ui.side = a.code ? 'app' : 'talk'; paintWork(); if (a.code && !a.checks && !a.draft) setTimeout(() => { if (ui.app === a && !a.checks && !ui.checking) runChecks(a); }, 1200); } else if (h === 'control') paintControl(); else if (h === 'data') dataPage.paint(); else if (h === 'build') paintBuild(); else if (!team.paint(h)) team.paintHome();
+  if (a) { ui.app = a; ui.tab = 'app'; ui.role = null; ui.side = a.code ? 'app' : 'talk'; paintWork(); if (a.code && !a.checks && !a.draft) setTimeout(() => { if (ui.app === a && !a.checks && !ui.checking) runChecks(a); }, 1200); } else if (h === 'control') paintControl(); else if (h === 'data') dataPage.paint(); else if (h === 'build') paintBuild(); else if (h === 'settings' && llm.on) paintSettings(); else if (!team.paint(h)) team.paintHome();
 }
 addEventListener('hashchange', route);
 const copyText = async t => { try { await navigator.clipboard.writeText(t); say('Copied'); } catch { say('Your browser did not allow copying.'); } };
@@ -95,18 +98,25 @@ const team = Tulu.team({ $, view, esc, say, go: h => go(h), begin: (t, x) => beg
 const host = () => (slug(team.hospital()).replace(/-/g, '') || 'cityhospital') + '.tuluhealth.com';
 const go = h => location.hash === '#' + h ? route() : location.hash = h;
 
+/* ---------- settings: the visitor's own AI ---------- */
+if (!llm.on) $('nav a[href="#settings"]').remove();
+function paintSettings() {
+  view.innerHTML = `<div class="control"><h1>Settings</h1><p class="lead">${llm.ready() ? `Connected to <b>${esc(llm.label())}</b>.` : 'No AI connected. Add a key to build tools.'}</p><div id="aibox"></div></div>`;
+  llm.open($('#aibox'), ok => { if (location.hash === '#settings') paintSettings(); say(ok ? 'Connected. You can build now.' : 'Key removed.'); }, true);
+}
+
 /* ---------- start screen ---------- */
 function paintBuild() {
   const tile = a => { const [k, c] = KIND[a.manifest?.kind ?? 'desk'], [s] = status(a); return `<button class="tile" data-open="${esc(a.id)}"><span class="face" style="background:${c}"><span class="kind">${k}</span><b>${esc(a.manifest?.name ?? 'New app')}</b></span><span class="small soft">${esc(a.manifest?.tagline ?? a.request)}</span>${(o => o?.value != null ? `<span class="small"><b>${o.value}${o.unit}</b> ${esc(a.manifest.outcome.label.replace(/^./, x => x.toLowerCase()))}</span>` : '')(a.code ? Tulu.measure(store, a) : null)}${a.sample ? '' : `<span class="small">${s}</span>`}</button>`; };
   const mine = apps.filter(a => !a.sample).sort((a, b) => b.at > a.at ? 1 : -1);
-  view.innerHTML = `<div class="top"><div class="ask"><h1>Describe a tool. Tulu builds it.</h1><form class="box" id="start"><textarea id="want" aria-label="Describe the app" placeholder="Who will use it, and what should it do?">${esc(ui.text)}</textarea><div><span class="small soft">No real patient details.</span><button class="go">Build it</button></div></form>
+  view.innerHTML = `<div class="top"><div class="ask"><h1>Describe a tool. Tulu builds it.</h1><form class="box" id="start"><textarea id="want" aria-label="Describe the app" placeholder="Who will use it, and what should it do?">${esc(ui.text)}</textarea><div><span class="small soft">No real patient details.${llm.on ? ` <button type="button" class="ai" data-do="ai">${llm.ready() ? `AI: ${esc(llm.label())}` : 'Connect your AI'}</button>` : ''}</span><button class="go">Build it</button></div></form>
     <div class="tries">${TRIES.map(([t], i) => `<button data-try="${i}">${t}</button>`).join('')}</div></div></div><div class="home">
     <div class="apps">${apps.filter(a => a.sample).sort((a, b) => ['sample-recovery', 'sample-opd', 'sample-policy', 'sample-beds'].indexOf(a.id) - ['sample-recovery', 'sample-opd', 'sample-policy', 'sample-beds'].indexOf(b.id)).map(tile).join('')}</div>
     ${mine.length ? `<section class="mine"><h2>Apps you started</h2><div class="apps">${mine.map(tile).join('')}</div></section>` : ''}
     <p class="foot">Prototype. All records are made up.</p></div>`;
 }
 function begin(text, extra = {}) {
-  text = text.trim(); if (text.length < 12) return say('Say who will use it and what it should do.'); if (realDetails(text)) return say(PII);
+  text = text.trim(); if (text.length < 12) return say('Say who will use it and what it should do.'); if (realDetails(text)) return say(PII); if (needsAI()) return connectAI(() => begin(text, extra));
   const a = { id: 'a' + Date.now().toString(36), request: text, chat: [{ t: 'user', text }], manifest: null, code: null, version: 0, versions: [], live: null, owner: 'You', ...extra, at: new Date().toISOString() };
   apps.push(a); ui.text = ''; save(a); go('app-' + a.id); intake(a);
 }
@@ -114,6 +124,7 @@ function begin(text, extra = {}) {
 /* ---------- the building steps ---------- */
 async function work(a, label, fn, retry) {
   if (ui.busy) return say('Tulu is still working on the last step.');
+  if (needsAI()) { a.chat = a.chat.filter(c => c.t !== 'error'); a.chat.push({ t: 'error', text: 'Connect your AI to carry on.', retry }); save(a); paintTalk(); return connectAI(() => { a.chat.pop(); work(a, label, fn, retry); }); }
   const ctl = new AbortController(), b = ui.busy = { app: a, label, at: Date.now(), ctl, stages: null }; a.chat = a.chat.filter(c => c.t !== 'error'); paintTalk();
   const tick = setInterval(() => { const e = $('#secs'); if (e) e.textContent = Math.round((Date.now() - b.at) / 1000) + ' s'; }, 1000);
   try { await fn(b); } catch (e) { if (e?.code !== 'cancelled') console.warn('Step failed', e?.code ?? e?.message); a.chat.push({ t: 'error', text: e?.code === 'cancelled' ? 'Stopped. Nothing was changed.' : WHY[e?.code] ?? e?.say ?? 'Something went wrong on the way. Nothing was lost.', retry }); }
@@ -175,7 +186,7 @@ function item(a, c, i) {
   const last = i === a.chat.length - 1 && !ui.busy;
   if (c.t === 'user') return `<div class="me">${esc(c.text)}</div>`;
   if (c.t === 'note') return `<div class="step"><p>${esc(c.text)}</p></div>`;
-  if (c.t === 'error') return `<div class="step"><p class="fail">${esc(c.text)}</p>${last && c.retry ? '<div class="btns"><button data-do="retry">Try again</button></div>' : ''}</div>`;
+  if (c.t === 'error') return `<div class="step"><p class="fail">${esc(c.text)}</p>${last && c.retry ? '<div class="btns"><button data-do="retry">Try again</button>' + (llm.on && llm.ready() ? '<button data-do="ai">Change AI</button>' : '') + '</div>' : ''}</div>`;
   if (c.t === 'hold') return `<div class="sign stop ${last ? '' : 'done'}"><div><h3>This needs a clinician first</h3><p>${esc(c.why)}</p></div><p class="small">Tulu can build the rest now. Care decisions stay with staff.</p><div class="btns"><button class="go" data-do="safe">Build without that part</button><button data-do="reword">Change my request</button></div></div>`;
   if (c.t === 'questions') return `<div class="step"><p>${esc(c.understood)}</p>${last ? `<form id="qs" class="step"><p><b>${c.qs.length ? 'Change anything that is wrong.' : 'Clear. Ready to plan.'}</b></p>${c.qs.map((q, n) => `<div><label for="q${n}"><b>${esc(q.q)}</b></label><div class="pick">${q.options.map((o, k) => `<button type="button" data-n="${n}" aria-pressed="${k === 0}">${esc(o)}</button>`).join('')}<button type="button" data-other="${n}" aria-pressed="false">Something else</button></div><input id="q${n}" placeholder="Say it your way" ${q.options.length ? 'hidden' : ''}></div>`).join('')}<div class="btns"><button class="go">Plan it</button></div></form>` : ''}</div>`;
   if (c.t === 'plan') { const m = c.m, stuck = Tulu.unmet(m), o = m.outcome; return `<div class="sign ${last ? '' : 'done'}"><div><h2>${esc(m.name)}</h2><p class="soft">${esc(m.purpose)}</p></div>${m.jobs?.length ? `<div><h3>Who does what</h3><ul>${m.jobs.map(j => `<li><b>${ROLES[j.role].label}:</b> ${esc(j.does.replace(/^./, x => x.toLowerCase()))}</li>`).join('')}</ul></div>` : ''}${o ? `<p><b>Measured by:</b> ${esc(o.label.replace(/^./, x => x.toLowerCase()))}${o.goal ? `, aiming for ${o.goal}${{ minutes: ' minutes', share: '%', count: '' }[o.how]}` : ''}.</p>` : ''}${stuck.length ? `<p class="fail">Hospital policy stops one step: ${esc(stuck.map(j => `${ROLES[j.role].plural.toLowerCase()} cannot ${j.does.toLowerCase()}`).join('; '))}. Say below who should do it instead.</p>` : ''}<div class="btns"><button class="go" data-do="build">Build it</button></div><details ${last && !m.jobs?.length ? 'open' : ''}><summary>Screens, rules, access and data</summary><div class="step"><div><h3>Screens</h3><ul>${m.screens.map(s => `<li><b>${esc(s.name)}.</b> ${esc(s.what)}</li>`).join('')}</ul></div><div><h3>Where its records come from</h3><ul>${origins(m)}</ul></div><div><h3>How it behaves</h3>${ul(m.rules)}</div><div><h3>Who can see and change what</h3><ul>${grants(m)}</ul>${c.trimmed.length ? `<p class="small soft">Hospital policy refused: ${esc(c.trimmed.join('; '))}.</p>` : ''}</div>${m.notIncluded.length ? `<div><h3>Left out on purpose</h3>${ul(m.notIncluded)}</div>` : ''}</div></details>${last ? '<p class="small soft">Something wrong? Say so below.</p>' : ''}</div>`; }
@@ -281,7 +292,7 @@ document.addEventListener('click', async e => {
   if (d.idea) { $('#more').value = d.idea; $('#edit').requestSubmit(); return; }
   if (d.role) { ui.role = d.role; if (ui.using) return paintUse(ui.using); ui.tab = 'app'; return paintStage(); }
   if (d.op) return toggle(a, d);
-  const act = { stop: () => ui.busy?.ctl.abort(), full: () => { ui.full = !ui.full; ui.side = 'app'; $('.work').classList.toggle('full', ui.full); document.body.classList.toggle('full', ui.full); paintStage(); }, approve: () => approve(a), shut: () => $('#modal').innerHTML = '', address: () => address(a), link: () => copyText(`${PAGE}#use-${a.id}`), care: () => go('care-' + a.id), signout: () => { ui.role = null; paintUse(ui.using); }, offline: () => { a.live = null; save(a); $('#modal').innerHTML = ''; paintStage(); say('Offline. The link no longer opens the app.'); },
+  const act = { ai: () => connectAI(), stop: () => ui.busy?.ctl.abort(), full: () => { ui.full = !ui.full; ui.side = 'app'; $('.work').classList.toggle('full', ui.full); document.body.classList.toggle('full', ui.full); paintStage(); }, approve: () => approve(a), shut: () => $('#modal').innerHTML = '', address: () => address(a), link: () => copyText(`${PAGE}#use-${a.id}`), care: () => go('care-' + a.id), signout: () => { ui.role = null; paintUse(ui.using); }, offline: () => { a.live = null; save(a); $('#modal').innerHTML = ''; paintStage(); say('Offline. The link no longer opens the app.'); },
     check: () => runChecks(a), keep: () => settle(a, true), drop: () => settle(a, false), undo: () => undo(a), build: () => build(a),
     retry: () => { const r = a.chat.at(-1)?.retry; a.chat.pop(); ({ intake, plan, build }[r] ?? (x => change(x, x.lastAsk)))(a); },
     safe: () => { const h = a.chat.at(-1); if (h.edit) { a.chat.push({ t: 'user', text: 'Leave that part out' }); return change(a, h.edit, true); } a.request = h.safe; a.chat.push({ t: 'user', text: 'Build without that part' }, h.next); save(a); paintTalk(); },

@@ -109,3 +109,5 @@ details summary{cursor:pointer;font-weight:600;color:var(--blue);padding:8px 0}d
 @media(max-width:720px){.cols,.firstone,.revs article,.layers>div,.twos{grid-template-columns:minmax(0,1fr)}.see,.twos{flex:none}.twos iframe{height:540px;flex:none}.team h1{margin-bottom:8px}.addrow{flex-wrap:wrap}.addrow .go{width:100%}.ranks>div{grid-template-columns:32px minmax(0,1fr)}.ranks .plain{grid-column:2;justify-self:start;padding:0}.revs dl{grid-template-columns:120px 1fr}.outs .now{font-size:44px}}
 
 .outs h3+p{color:var(--soft)}.facts b{margin-bottom:2px}.qr p:empty{display:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px}#ai p{margin:0}#ai .fail:empty{display:none}#modal .tick{display:flex;gap:10px;align-items:center;font-weight:400}.tick input{width:20px;height:20px;min-height:0;flex:none}.box button.ai{border:0;background:none;padding:0 4px;min-height:32px;color:var(--blue);text-decoration:underline;font:inherit}
+#aibox form{background:var(--panel);border-radius:18px;padding:22px;max-width:560px;display:grid;gap:14px}#aibox label{font-weight:600;display:grid;gap:5px}#aibox .tick{display:flex;gap:10px;align-items:center;font-weight:400}

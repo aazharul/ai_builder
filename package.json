@@ -5,7 +5,7 @@
   "description": "Clickable prototype of Tulu Health's hospital AI team",
   "scripts": {
     "start": "npx --yes serve .",
-    "test": "node test/samples.js && node test/builder.js && node test/team.js && node test/workshop.js && node test/data.js"
+    "test": "node test/samples.js && node test/builder.js && node test/team.js && node test/workshop.js && node test/data.js && node test/key.js"
   },
   "devDependencies": { "playwright": "^1.50.0" }
 }

@@ -2,8 +2,8 @@
 
 Clickable prototype of Tulu Health's "Your hospital's AI team". Plain HTML, CSS and JavaScript, no build step.
 
-- [Open on GitHub](https://aazharul.github.io/ai_builder/): no sign-in, no AI building
-- [Open in Claude](https://claude.ai/artifact/8dtCSau2qQGDPkh9U2y93o): everything, including AI building
+- [Open on GitHub](https://aazharul.github.io/ai_builder/): no sign-in. Add your own AI key in Settings to build tools
+- [Open in Claude](https://claude.ai/artifact/8dtCSau2qQGDPkh9U2y93o): builds with your Claude account, no key needed
 
 > **Not for real patient data.** Every hospital, person and record here is made up. Access rules run in the browser, and hospital connections, sign-in and messages are simulated.
 
@@ -15,10 +15,16 @@ npm start
 
 Then open the address it prints.
 
-Two things work only in the Claude version, because they use Claude's page features:
+Syncing between devices works only in the Claude version. Elsewhere, everything stays in your browser.
 
-- **Building or changing a tool with AI**, and the in-app assistant. The AI prompts are in `js/builder.js`.
-- **Syncing between devices.** Elsewhere, everything stays in your browser.
+## Build with your own key
+
+Open **Settings**, choose a provider and paste an API key. OpenAI is the default. Google Gemini, Anthropic, OpenRouter and any provider that accepts OpenAI-style requests from a web page also work.
+
+- The key stays in your browser: until you close the tab, or until you remove it if you tick "Remember on this device".
+- The page sends it straight to the provider you chose. There is no Tulu server.
+- Tools written by AI run in a locked frame and cannot read it.
+- Use a key made for this, with a monthly spending limit. Never put a key in this repository.
 
 ## Where things are
 
@@ -30,6 +36,7 @@ Two things work only in the Claude version, because they use Claude's page featu
 | `js/sandbox.js` | Locked frame that AI-written tools run in, and the safety checks |
 | `js/samples.js` | The four example tools |
 | `js/builder.js` | AI prompts and reading the answers |
+| `js/llm.js` | Settings form for your own key, and calls to each AI provider |
 | `js/data.js`, `js/datapage.js` | File import, patient matching, data sources |
 | `js/qr.js` | QR codes (third party, MIT, see the notice in the file) |
 
@@ -48,7 +55,7 @@ npx playwright install chromium
 npm test
 ```
 
-The scripts drive a real browser, print what they find and save screenshots to `shots/`. The AI steps use scripted answers from `test/mock.js`.
+The scripts drive a real browser, print what they find and save screenshots to `shots/`. The AI steps use scripted answers from `test/mock.js`, and `test/key.js` fakes the provider, so no real key is needed.
 
 ## Work on it
 
