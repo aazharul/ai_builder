@@ -2,7 +2,8 @@
 
 Clickable prototype of Tulu Health's "Your hospital's AI team". Plain HTML, CSS and JavaScript, no build step.
 
-[Open the live version](https://claude.ai/artifact/8dtCSau2qQGDPkh9U2y93o)
+- [Open on GitHub](https://aazharul.github.io/ai_builder/): no sign-in, no AI building
+- [Open in Claude](https://claude.ai/artifact/8dtCSau2qQGDPkh9U2y93o): everything, including AI building
 
 > **Not for real patient data.** Every hospital, person and record here is made up. Access rules run in the browser, and hospital connections, sign-in and messages are simulated.
 
@@ -14,10 +15,10 @@ npm start
 
 Then open the address it prints.
 
-Two things need the live version, because they use Claude's page features:
+Two things work only in the Claude version, because they use Claude's page features:
 
 - **Building or changing a tool with AI**, and the in-app assistant. The AI prompts are in `js/builder.js`.
-- **Syncing between devices.** Locally, everything stays in your browser.
+- **Syncing between devices.** Elsewhere, everything stays in your browser.
 
 ## Where things are
 
@@ -51,4 +52,4 @@ The scripts drive a real browser, print what they find and save screenshots to `
 
 ## Work on it
 
-Create a branch, open a pull request, and never commit real patient data, passwords or keys. Merging here does not update the live version. That is published separately.
+Create a branch, open a pull request, and never commit real patient data, passwords or keys. Merging here updates the GitHub version once GitHub Pages is on. The Claude version is published separately.
