@@ -38,20 +38,23 @@ ${refused ? `Your last plan could not work, because hospital policy refused acce
 "purpose":"one or two sentences",
 "screens":[{"name":"","what":"who uses it and what for, one sentence"}],
 "jobs":[{"role":"role","does":"what this person gets done, under 10 words","needs":["update patients"]}],
-"outcome":{"label":"the one number that shows it works, such as Average time to get a bed ready","how":"minutes | share | count","collection":"","from":"for minutes: start time field","to":"for minutes: end time field","field":"for share or count: the field to look at","equals":["values that count, or * for any value"],"within":{"field":"optional, for share: which records to look at","equals":[]},"goal":number,"better":"up | down"},
+"outcome":{"label":"the one number that shows it works, such as Average time to get a bed ready","how":"minutes | hours | share | count","collection":"","from":"for minutes or hours: start time field","to":"for minutes or hours: end time field","field":"for share or count: the field to look at","equals":["values that count, or * for any value"],"within":{"field":"optional, for share: which records to look at","equals":[]},"goal":number,"better":"up | down"},
 "next":["3 short changes they may ask for next, under 9 words each"],
 "rules":["how it behaves, including exceptions, one short sentence each, at most 6"],
 "notIncluded":["what it will not do, at most 3"],
 "assistant":"only if the app answers questions with AI: the instructions for that assistant. Otherwise empty",
 "messages":"care if staff send patients messages, marketing if promotional, otherwise empty",
-"collections":[{"name":"camelCase","label":"Plain name","shared":false,"fields":[{"name":"camelCase","sensitivity":"identity | clinical | "}]}],
-"grants":{"role":{"shared record or collection name":["read","create","update","delete"]}}}
+"collections":[{"name":"camelCase","label":"Plain name","shared":false,"byWard":false,"fields":[{"name":"camelCase","sensitivity":"identity | clinical | "}]}],
+"grants":{"role":{"shared record or collection name":["read","create","update","delete"]}},
+"hide":{"role":{"collection":["single fields this role must not see"]}}}
 
 Rules for the plan:
 - jobs lists the real work of every role, 1 or 2 each. needs names every access that job takes, as 'action collection'. Each need must also be in grants, and within the limits above. If a job cannot be done within them, give it to another role or change the plan.
-- outcome must be worked out from fields that exist. Prefer time saved or a share of cases handled. For minutes, both fields hold a date and time.
+- outcome must be worked out from fields that exist. Prefer time saved or a share of cases handled. For minutes and hours, both fields hold a date and time.
 - Every step someone else waits for must be recorded, so the next person can see it.
 - collections are only for records the foundation lacks. Do not copy shared records into them. To point at a patient use a patientId field, never the patient's name. Every collection has id, createdAt and createdBy already.
+- Set byWard to true, and give the collection a ward field, when a nurse should see only their own ward's records.
+- hide is for single fields a role has no need for, such as cost for nurses. Leave it empty if there are none.
 - Set shared to true only for content everyone may read, such as articles or time slots. A collection with patientId is never shared.
 - Mark every field that identifies a patient as identity, and every field about health as clinical.
 - Grant only the roles that need the app, and only what they need. Every record a screen shows needs a read grant for that role.
@@ -153,9 +156,20 @@ function accessDiff(a, b) {
   const out = []; const say = (r, c, o, m, up) => out.push({ up, text: `${ROLES[r].plural} ${up ? 'can now' : 'can no longer'} ${OPWORD[o]} ${Tulu.labelOf(m, c).toLowerCase()}` });
   for (const r of Object.keys(ROLES)) for (const c of new Set([...Object.keys(a.grants[r] ?? {}), ...Object.keys(b.grants[r] ?? {})])) for (const o of Tulu.OPS) {
     const x = a.grants[r]?.[c]?.includes(o), y = b.grants[r]?.[c]?.includes(o); if (!x && y) say(r, c, o, b, true); if (x && !y) say(r, c, o, a, false); }
+  for (const r of Object.keys(ROLES)) for (const c of Object.keys(b.grants[r] ?? {})) { if (!a.grants[r]?.[c]?.includes('read') || !b.grants[r][c].includes('read')) continue; for (const k of Object.keys(Tulu.fieldsOf(b, c) ?? {})) { const x = !Tulu.hiddenWhy(a, r, c, k) && k in (Tulu.fieldsOf(a, c) ?? {}), y = !Tulu.hiddenWhy(b, r, c, k); if (x !== y && k in (Tulu.fieldsOf(a, c) ?? {})) out.push({ up: y, text: `${ROLES[r].plural} ${y ? 'can now' : 'can no longer'} see ${Tulu.fieldName(k).toLowerCase()} in ${Tulu.labelOf(b, c).toLowerCase()}` }); } }
   if (!a.messages && b.messages) out.push({ up: true, text: 'Staff can now message patients who have agreed' });
   if (!a.assistant && b.assistant) out.push({ up: true, text: 'The app can now use an AI assistant' });
   return out;
 }
-Tulu.ai = { intake, plan, build, edit, repair, assistant, split, json, accessDiff, PARTS };
+// Old against new, for the person who approves. Worked out from the two versions, never from the AI's own summary
+function versionDiff(a, b) {
+  const A = a.manifest, B = b.manifest, rows = [], put = (x, y) => rows.push([x, y]), line = s => `${s.name}: ${s.what}`;
+  if (A.name !== B.name) put(A.name, B.name);
+  for (const s of B.screens) { const o = A.screens.find(x => x.name === s.name); if (!o) put('', `New screen. ${line(s)}`); else if (o.what !== s.what) put(line(o), line(s)); }
+  for (const s of A.screens) if (!B.screens.some(x => x.name === s.name)) put(line(s), 'Screen removed');
+  const gone = A.rules.filter(r => !B.rules.includes(r)), come = B.rules.filter(r => !A.rules.includes(r)); for (let i = 0; i < Math.max(gone.length, come.length); i++) put(gone[i] ?? '', come[i] ?? 'Rule removed');
+  for (const c of B.collections) { const o = A.collections.find(x => x.name === c.name), add = Object.keys(c.fields).filter(k => !o || !(k in o.fields)); if (add.length) put('', `Now records ${add.map(k => Tulu.fieldName(k).toLowerCase()).join(', ')} in ${c.label.toLowerCase()}`); }
+  return { access: accessDiff(A, B), rows, look: ['html', 'css', 'js'].some(k => (a.code[k] ?? '') !== (b.code[k] ?? '')) };
+}
+Tulu.ai = { versionDiff, intake, plan, build, edit, repair, assistant, split, json, accessDiff, PARTS };
 }

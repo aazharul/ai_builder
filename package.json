@@ -6,7 +6,7 @@
   "scripts": {
     "start": "npx --yes serve .",
     "stamp": "node stamp.js",
-    "test": "node stamp.js --check && node test/samples.js && node test/builder.js && node test/team.js && node test/workshop.js && node test/data.js && node test/key.js"
+    "test": "node stamp.js --check && node test/samples.js && node test/builder.js && node test/team.js && node test/workshop.js && node test/data.js && node test/key.js && node test/client.js"
   },
   "devDependencies": { "playwright": "^1.50.0" }
 }

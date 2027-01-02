@@ -2,29 +2,30 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Tulu app builder</title>
-<meta name="claude:search" content="Working prototype of a hospital AI team service. The first screen shows a hospital its running tools with results before and now, what is being built and what comes next. A workshop ranks the hospital's problems by worth and effort and picks the first tool. Includes a catalogue of tools, two staff members using one tool side by side, a monthly review, who keeps each tool running, a builder that turns a plain description into a usable app, hospital data intake, staff access rules and activity log. Burgundy and white, made-up records.">
+<title>Hospital tools</title>
+<meta name="claude:search" content="Working demo of a hospital tool builder. The first screen lists the tools that need approval and the tools staff use, each with one result. Describe a need or attach a register to build a tool, view it as a named staff member, see what changed between versions, approve it by name, set who can see each field, pause a tool, and read plain security answers. White pages in the hospital's own colour and logo, made-up records.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap">
-<link rel="stylesheet" href="style.css?v=9721df68ad">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=e244fac7c9">
 </head>
 <body>
 <header id="head">
-  <a href="#home" class="logo" aria-label="Tulu, start"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12" pathLength="100" stroke-dasharray="88.89 11.11" transform="rotate(-25 16 16)" stroke="currentColor" stroke-width="3"/><circle cx="24.49" cy="7.51" r="2.4" fill="currentColor"/><path d="M14 9H17V20H20.5V23H14Z" fill="currentColor"/><rect x="11" y="12" width="9.5" height="3" fill="currentColor"/></svg><span>tulu<i>health</i></span></a>
-  <nav aria-label="Main"><a href="#home">Your AI team</a><a href="#workshop">Workshop</a><a href="#catalogue">Catalogue</a><a href="#build">Build</a><a href="#data">Hospital data</a><a href="#control">Access</a><a href="#settings">Settings</a></nav>
+  <a href="#home" class="logo" aria-label="All tools"></a>
+  <nav aria-label="Main"><a href="#home">Tools</a><a href="#build">New tool</a><a href="#control">Access</a><a href="#data">Data</a><a href="#security">Security</a><a href="#settings">Settings</a></nav>
   <span class="tools"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></span>
 </header>
-<main id="view"><p class="boot">Opening Tulu…</p></main>
+<main id="view"><p class="boot">Opening…</p></main>
 <div id="modal"></div><div id="say" role="status"></div>
-<script src="js/platform.js?v=2af256cff4"></script>
-<script src="js/sandbox.js?v=618c7b0a03"></script>
-<script src="js/data.js?v=e071c92e23"></script>
-<script src="js/datapage.js?v=94129001db"></script>
-<script src="js/samples.js?v=9f3557678c"></script>
-<script src="js/builder.js?v=946814c6ec"></script>
+<script src="js/brand.js?v=91a0eab5f7"></script>
+<script src="js/platform.js?v=8287ed9a01"></script>
+<script src="js/sandbox.js?v=65755585c3"></script>
+<script src="js/data.js?v=47e000b4ad"></script>
+<script src="js/datapage.js?v=99f39f7e9f"></script>
+<script src="js/samples.js?v=3cd30f8d69"></script>
+<script src="js/builder.js?v=f3b77a8b32"></script>
 <script src="js/llm.js?v=c8403ec2d4"></script>
-<script src="js/team.js?v=680e21dd11"></script>
+<script src="js/team.js?v=843ac38c47"></script>
 <script src="js/qr.js?v=18ae399f81"></script>
-<script src="js/app.js?v=3165766ded"></script>
+<script src="js/app.js?v=abee538f47"></script>
 </body>
 </html>

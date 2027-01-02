@@ -68,7 +68,7 @@ function arrive(store, src, rec, visit, batch) {
 }
 
 /* ---------- try-it events, one for each source ---------- */
-const NEW = [['Harpreet Gill', 47, 'F', 'Pune'], ['Thomas Varghese', 66, 'M', 'Thane'], ['Ayesha Siddiqui', 33, 'F', 'Mumbai'], ['Balaji Raman', 58, 'M', 'Pune'], ['Kamala Hegde', 71, 'F', 'Satara'], ['Devendra Rathod', 39, 'M', 'Nashik']];
+const NEW = [['Harpreet Gill', 47, 'F', 0], ['Thomas Varghese', 66, 'M', 4], ['Ayesha Siddiqui', 33, 'F', 1], ['Balaji Raman', 58, 'M', 0], ['Kamala Hegde', 71, 'F', 3], ['Devendra Rathod', 39, 'M', 2]].map(x => [...x.slice(0, 3), Tulu.town(x[3])]);
 const person = store => { const i = store.n++, [name, age, sex, city] = NEW[i % NEW.length]; return { name, age: age + Math.floor(i / NEW.length), sex, city, phone: '+91 55500 ' + (70000 + i * 13) }; };
 const EVENTS = {
   his: ['Admit a test patient', store => { const bed = store.core.beds.find(b => b.status === 'Free'); if (!bed) return { text: 'No bed is free. Finish a cleaning job in Bed ready first.' }; const dep = { 'Ward 1': 'General medicine', 'Ward 2': 'Paediatrics', 'Ward 3': 'Orthopaedics', 'Ward 4': 'Maternity' }[bed.ward], r = person(store), p = addPatient(store, { ...r, department: dep, doctorId: store.core.staff.find(s => s.role === 'doctor' && s.department === dep)?.id }, 'his'); Object.assign(p, { status: 'Inpatient', ward: bed.ward, bedId: bed.id, admittedOn: day(0), expectedDischarge: day(3) }); Object.assign(bed, { status: 'Occupied', patientId: p.id, since: stamp() }); return { text: `${p.name} was admitted to bed ${bed.id} in ${bed.ward}. Now in every tool that shows beds.` }; }],
@@ -88,17 +88,38 @@ function sampleFile(store) {
   const add = (...x) => out.push(row(...x, out.length));
   add(up(a.name), a.age, a.sex, ph(a.phone), a.city, 'Dr K Rao', dmy(4), 'TPA', 'knee f/u');
   add(b.name, b.age, b.sex, ph(b.phone), b.city, d[1].name, dmy(2), 'Cash', '');
-  add('Meghna Kulkarni', 29, 'F', '5550081001', 'Pune', d[2].name, dmy(1), 'Cash', '');
+  add('Meghna Kulkarni', 29, 'F', '5550081001', Tulu.town(0), d[2].name, dmy(1), 'Cash', '');
   add('Smt. Radhabai ' + c.name.split(' ').pop(), 68, 'F', ph(c.phone), c.city, d[1].name, dmy(3), 'PMJAY', 'comes with son');
-  add('Jatin Solanki', 44, 'M', '55500 81003', 'Satara', 'Dr Sana Qureshi', dmy(5), 'TPA', '');
+  add('Jatin Solanki', 44, 'M', '55500 81003', Tulu.town(3), 'Dr Sana Qureshi', dmy(5), 'TPA', '');
   add(slip(e.name), e.age, e.sex, '5550081044', e.city, d[4].name, dmy(6), 'Cash', '');
-  add('Irfan Pathan', 52, 'M', '555008', 'Pune', d[1].name, dmy(2), 'Cash', 'mobile cut off');
-  add('Usha Kale', 63, 'F', '5550081006', 'Pune', 'Dr Bhatt (visiting)', dmy(3), 'TPA', '');
-  add('', 37, 'M', '5550081007', 'Thane', d[0].name, dmy(3), 'Cash', '');
-  add('Nitin Wagh', 35, 'M', '5550081008', 'Nashik', d[4].name, '31/02/2027', 'Cash', '');
+  add('Irfan Pathan', 52, 'M', '555008', Tulu.town(0), d[1].name, dmy(2), 'Cash', 'mobile cut off');
+  add('Usha Kale', 63, 'F', '5550081006', Tulu.town(0), 'Dr Bhatt (visiting)', dmy(3), 'TPA', '');
+  add('', 37, 'M', '5550081007', Tulu.town(4), d[0].name, dmy(3), 'Cash', '');
+  add('Nitin Wagh', 35, 'M', '5550081008', Tulu.town(2), d[4].name, '31/02/2027', 'Cash', '');
   add(f.name, f.age, f.sex, '5550081099', f.city, d[0].name, dmy(5), 'Cash', '');
-  add('Shabnam Ansari', 41, 'F', '5550081010', 'Mumbai', d[3].name, dmy(6), 'TPA', '');
-  return { name: 'Shivaji Nagar branch registrations.csv', heads: ['Regn No', 'Pt Name', 'Age/Sex', 'Mob No.', 'Town', 'Cons. Doctor', 'Next Visit', 'Payer Type', 'Remarks', 'Aadhaar No'], rows: out, own: false };
+  add('Shabnam Ansari', 41, 'F', '5550081010', Tulu.town(1), d[3].name, dmy(6), 'TPA', '');
+  return { name: 'Branch registrations.csv', heads: ['Regn No', 'Pt Name', 'Age/Sex', 'Mob No.', 'Town', 'Cons. Doctor', 'Next Visit', 'Payer Type', 'Remarks', 'Aadhaar No'], rows: out, own: false };
+}
+// The headings of the register a team uses today, from CSV or Excel. Read on this device. Rows go nowhere
+async function unzip(file, want) {
+  const b = new Uint8Array(await file.arrayBuffer()), v = new DataView(b.buffer), out = {}; let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('That Excel file could not be opened.');
+  for (let i = 0, p = v.getUint32(e + 16, true), n = v.getUint16(e + 10, true); i < n; i++) { const how = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true), name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nl));
+    if (want.test(name)) { const s = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), raw = b.slice(s, s + size); out[name] = await new Response(how ? new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')) : raw).text(); }
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true); }
+  return out;
+}
+async function heads(file) {
+  if (file.size > 15e6) throw new Error('That file is over 15 MB. Save just the first few rows and try again.'); let h = [];
+  if (/\.xlsx$/i.test(file.name)) {
+    const z = await unzip(file, /^xl\/(sharedStrings|worksheets\/sheet\d+)\.xml$/), xml = t => new DOMParser().parseFromString(t ?? '<x/>', 'text/xml'), S = [...xml(z['xl/sharedStrings.xml']).getElementsByTagName('si')].map(x => [...x.getElementsByTagName('t')].map(t => t.textContent).join('')), first = Object.keys(z).filter(k => /sheet\d/.test(k)).sort((a, b) => a.match(/\d+/) - b.match(/\d+/))[0];
+    for (const r of [...xml(z[first]).getElementsByTagName('row')].slice(0, 12)) { const c = [...r.getElementsByTagName('c')].map(x => ({ n: !['s', 'inlineStr', 'str'].includes(x.getAttribute('t')), t: x.getAttribute('t') === 's' ? S[x.textContent] : x.textContent })).filter(x => x.t?.trim()); if (c.length < 2) continue; if (c.some(x => x.n)) break; h = c.map(x => x.t); break; }
+  } else if (/\.(csv|tsv|txt)$/i.test(file.name)) {
+    const line = (await file.slice(0, 6000).text()).replace(/^\ufeff/, '').split(/\r?\n/)[0], sep = [',', '\t', ';', '|'].sort((a, b) => line.split(b).length - line.split(a).length)[0]; h = line.split(sep).map(x => x.replace(/^\s*"|"\s*$/g, ''));
+  } else throw new Error('Use an Excel (.xlsx) or CSV file.');
+  h = [...new Set(h.map(x => x.replace(/\s+/g, ' ').trim().slice(0, 40)).filter(Boolean))].slice(0, 30);
+  if (h.length < 2) throw new Error('No column headings found. Put them in the first row.');
+  if (h.some(x => /\d{4,}|@/.test(x))) throw new Error('The first row looks like records, not headings. Nothing was used.');
+  return h;
 }
 // For someone's own file, only the first line is read. The rows shown are made up to fit those columns.
 async function ownFile(store, file) {
@@ -138,5 +159,5 @@ function hideNames(store, text) {
   const back = []; for (const p of store.core.patients) for (const x of [p.name, p.phone]) if (x && text.includes(x)) { const t = `[Patient ${p.id}${x === p.phone ? ' phone' : ''}]`; text = text.split(x).join(t); back.push([t, x]); }
   return { text, restore: t => back.reduce((s, [k, v]) => s.split(k).join(v), t) };
 }
-Tulu.data = { SOURCES, WAYS, TARGETS, EVENTS, WHYSKIP, prepare, state, from, match, settle, sampleFile, ownFile, autoMap, readFile, commit, undoImport, hideNames, span };
+Tulu.data = { heads, SOURCES, WAYS, TARGETS, EVENTS, WHYSKIP, prepare, state, from, match, settle, sampleFile, ownFile, autoMap, readFile, commit, undoImport, hideNames, span };
 }

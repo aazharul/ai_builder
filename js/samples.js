@@ -1,4 +1,4 @@
-// Four finished apps, in exactly the format the builder asks the AI for. They run through the same gate as any new app.
+// Five finished apps, in exactly the format the builder asks the AI for. They run through the same gate as any new app.
 {
 const F = (...a) => a.map(x => { const [name, sensitivity = ''] = x.split(':'); return { name, sensitivity }; });
 const S = [];
@@ -91,7 +91,7 @@ code: { seed: { jobs: [
   { bedId: '404', ward: 'Ward 4', status: 'Done', note: '', askedAt: '{{now-200m}}', startedAt: '{{now-188m}}', doneAt: '{{now-160m}}', takenBy: 'Baby Kumari' },
   { bedId: '312', ward: 'Ward 3', status: 'Waiting', note: 'Isolation room, needs full clean', askedAt: '{{now-52m}}', startedAt: '', doneAt: '', takenBy: '' },
   { bedId: '410', ward: 'Ward 4', status: 'Waiting', note: '', askedAt: '{{now-34m}}', startedAt: '', doneAt: '', takenBy: '' }] },
-css: `.bedgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.bed{background:#fff;border:1px solid var(--line);border-top:6px solid #b9bdc7;border-radius:12px;padding:12px}.bed b{font-size:22px;display:block}.bed.Free{border-top-color:#0a7a48}.bed.Occupied{border-top-color:#8f3b57}.bed.Cleaning{border-top-color:#d98a00}.bed.Repair{border-top-color:#c81e1a}.bed button{width:100%;margin-top:8px;padding:6px}`,
+css: `.bedgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.bed{background:#fff;border:1px solid var(--line);border-top:6px solid #b9bdc7;border-radius:12px;padding:12px}.bed b{font-size:22px;display:block}.bed.Free{border-top-color:#0a7a48}.bed.Occupied{border-top-color:#3d414b}.bed.Cleaning{border-top-color:#d98a00}.bed.Repair{border-top-color:#c81e1a}.bed button{width:100%;margin-top:8px;padding:6px}`,
 html: `<main class="app" id="root"></main>`,
 js: `const root = document.getElementById('root'), mins = (a, b) => Math.round((new Date(b) - new Date(a)) / 6e4), now = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 async function nurse() {
@@ -140,8 +140,60 @@ async function edit(id) { const x = id ? await tulu.get('policies', id) : { titl
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.q) ask(b.dataset.q); if ('edit' in b.dataset) edit(b.dataset.edit); if (b.dataset.tab) { document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); $('ask').hidden = b.dataset.tab !== 'ask'; $('pol').hidden = b.dataset.tab === 'ask'; if (b.dataset.tab === 'pol') policies(); } });
 $('f').onsubmit = e => { e.preventDefault(); ask($('q').value); $('q').value = ''; };` } });
 
-// Three examples start out live, approved by made-up staff, so a hospital first sees tools at work. The fourth waits for approval
-const APPROVED = { 'sample-recovery': ['Nandini Shah', 'Leadership', 'Dr Kavita Rao', 'recovery'], 'sample-opd': ['Nandini Shah', 'Leadership', '', 'outpatients'], 'sample-beds': ['Nandini Shah', 'Leadership', '', 'beds'] };
-const live = a => { const l = APPROVED[a.id]; if (l) a.live = { v: 1, manifest: structuredClone(a.manifest), code: structuredClone(a.code), slug: l[3], by: l[0], pos: l[1], clin: l[2], at: a.at }; return a; };
-Tulu.SAMPLES = () => S.map(s => live({ ...structuredClone(s), manifest: Tulu.cleanManifest(s.manifest), sample: true, first: { 'sample-opd': 'manager', 'sample-beds': 'nurse', 'sample-policy': 'nurse' }[s.id], version: 1, versions: [], status: 'ready', live: null, before: { 'sample-recovery': 12, 'sample-opd': 24, 'sample-beds': 95 }[s.id], owner: { 'sample-recovery': 'Orthopaedics', 'sample-opd': 'Administration', 'sample-beds': 'Nursing', 'sample-policy': 'Front office' }[s.id], chat: [{ t: 'user', text: s.request }, { t: 'built', text: s.manifest.purpose }], at: '2026-12-27T00:00:00.000Z' }));
+// Staff only, no patient records: the kind of tool a hospital can use first
+S.push({ id: 'sample-repairs', request: 'Nurses report something broken on their ward. Maintenance fixes it. Show how long repairs take.',
+manifest: { name: 'Repairs', tagline: 'Report it. Track it. Fixed.', kind: 'ward', device: 'desktop', purpose: 'Staff report a fault. Maintenance fixes it.',
+  screens: [{ name: 'Report', what: 'Nurses and the front desk report a fault and see its progress' }, { name: 'Jobs', what: 'Maintenance takes and closes jobs, oldest first' }, { name: 'Overview', what: 'Leadership sees open jobs, time taken and cost' }],
+  rules: ['Faults marked “stops work” come first, then the oldest', 'A nurse sees only their own ward', 'Only leadership and maintenance see the cost'], notIncluded: ['Patient details'],
+  jobs: [{ role: 'nurse', does: 'Report a fault', needs: ['create repairs'] }, { role: 'frontdesk', does: 'Report a fault in public areas', needs: ['create repairs'] }, { role: 'support', does: 'Fix it and close the job', needs: ['update repairs'] }, { role: 'manager', does: 'See what is slow and what it costs', needs: ['read repairs'] }],
+  outcome: { label: 'Average time to fix', how: 'hours', collection: 'repairs', from: 'askedAt', to: 'doneAt', goal: 24, better: 'down' }, next: ['Add a photo of the fault', 'Show repairs by type'],
+  collections: [{ name: 'repairs', label: 'Repair requests', byWard: true, fields: F('what', 'place', 'ward', 'stopsWork', 'status', 'cost', 'askedBy', 'askedAt', 'startedAt', 'doneAt', 'takenBy') }],
+  grants: { nurse: { repairs: ['read', 'create'] }, frontdesk: { repairs: ['read', 'create'] }, support: { repairs: ['read', 'update'] }, manager: { repairs: ['read'] } }, hide: { nurse: { repairs: ['cost'] }, frontdesk: { repairs: ['cost'] } } },
+code: { seed: { repairs: [
+  { what: 'Oxygen outlet hisses', place: 'Bed 307', ward: 'Ward 3', stopsWork: true, status: 'Open', cost: '', askedBy: 'Sister Anjali Thomas', askedAt: '{{now-50m}}', startedAt: '', doneAt: '', takenBy: '' },
+  { what: 'Air conditioner not cooling', place: 'Nurses’ station', ward: 'Ward 3', stopsWork: false, status: 'Started', cost: '', askedBy: 'Sister Anjali Thomas', askedAt: '{{now-20h}}', startedAt: '{{now-3h}}', doneAt: '', takenBy: 'Ravi Teja' },
+  { what: 'Bed wheel lock broken', place: 'Bed 108', ward: 'Ward 1', stopsWork: false, status: 'Open', cost: '', askedBy: 'Sister Mary Lobo', askedAt: '{{now-26h}}', startedAt: '', doneAt: '', takenBy: '' },
+  { what: 'Light flickers', place: 'Corridor', ward: 'Ward 2', stopsWork: false, status: 'Open', cost: '', askedBy: 'Sister Pooja Yadav', askedAt: '{{now-5h}}', startedAt: '', doneAt: '', takenBy: '' },
+  { what: 'Call bell dead', place: 'Bed 311', ward: 'Ward 3', stopsWork: false, status: 'Done', cost: 450, askedBy: 'Sister Anjali Thomas', askedAt: '{{now-3d}}', startedAt: '{{now-70h}}', doneAt: '{{now-64h}}', takenBy: 'Ravi Teja' },
+  { what: 'Tap leaks', place: 'Ward kitchen', ward: 'Ward 4', stopsWork: false, status: 'Done', cost: 1200, askedBy: 'Sister Rukhsana Ali', askedAt: '{{now-5d}}', startedAt: '{{now-90h}}', doneAt: '{{now-78h}}', takenBy: 'Ravi Teja' },
+  { what: 'Suction pump weak', place: 'High dependency', ward: 'Ward 1', stopsWork: true, status: 'Done', cost: 6800, askedBy: 'Sister Mary Lobo', askedAt: '{{now-6d}}', startedAt: '{{now-142h}}', doneAt: '{{now-133h}}', takenBy: 'Ravi Teja' }] },
+css: `.job{border-left:5px solid var(--line)}.job.stop{border-left-color:var(--bad)}.job h3{font-size:17px}.check{display:flex;align-items:center;font-weight:400;font-size:15px}`,
+html: `<main class="app" id="root"></main>`,
+js: `const root = document.getElementById('root'), now = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }, hours = j => (new Date(j.doneAt) - new Date(j.askedAt)) / 36e5;
+const tone = { Open: 'warn', Started: 'info', Done: 'ok' }, word = { Open: 'Waiting', Started: 'Being fixed', Done: 'Fixed' };
+const order = l => l.sort((a, b) => (b.stopsWork === true) - (a.stopsWork === true) || (a.askedAt > b.askedAt ? 1 : -1));
+const card = (j, btn) => '<div class="card job ' + (j.stopsWork && j.status !== 'Done' ? 'stop' : '') + '"><div class="top" style="margin:0"><div><h3>' + ui.esc(j.what) + '</h3><span class="muted">' + ui.esc(j.place) + ', ' + ui.esc(j.ward) + '. ' + ui.ago(j.status === 'Done' ? j.doneAt : j.askedAt) + '</span></div><div class="wrap">' + (j.stopsWork && j.status !== 'Done' ? '<span class="badge bad">Stops work</span>' : '') + (btn || '<span class="badge ' + tone[j.status] + '">' + word[j.status] + '</span>') + '</div></div></div>';
+async function report() {
+  const all = await tulu.list('repairs'), open = order(all.filter(j => j.status !== 'Done')), done = all.filter(j => j.status === 'Done').slice(0, 3);
+  root.innerHTML = '<div class="top"><h1>' + ui.esc(tulu.me.ward || 'Repairs') + '</h1><button class="primary" id="new">Report a fault</button></div>' + (open.map(j => card(j)).join('') || '<div class="empty">Nothing is broken.</div>') + (done.length ? '<h2>Fixed</h2>' + done.map(j => card(j)).join('') : '');
+}
+async function fix() {
+  const all = await tulu.list('repairs'), open = order(all.filter(j => j.status !== 'Done'));
+  root.innerHTML = '<div class="top"><h1>' + open.length + (open.length === 1 ? ' job' : ' jobs') + ' to fix</h1></div>' + (open.map(j => card(j, j.status === 'Open' ? '<button class="primary" data-start="' + ui.esc(j.id) + '">Start</button>' : '<button class="primary" data-done="' + ui.esc(j.id) + '">Mark fixed</button>')).join('') || '<div class="empty">All done.</div>');
+}
+async function overview() {
+  const all = await tulu.list('repairs'), done = all.filter(j => j.status === 'Done'), open = order(all.filter(j => j.status !== 'Done')), wards = [...new Set(all.map(j => j.ward))].sort(), avg = l => Math.round(l.reduce((a, j) => a + hours(j), 0) / (l.length || 1));
+  root.innerHTML = '<h1>Repairs</h1><div class="grid"><div class="card stat"><b>' + open.length + '</b><span>open now</span></div><div class="card stat"><b>' + avg(done) + ' h</b><span>average time to fix</span></div><div class="card stat"><b>' + ui.money(done.reduce((a, j) => a + (+j.cost || 0), 0)) + '</b><span>spent</span></div></div><div class="grid two"><div class="card"><h2>Open by ward</h2><div id="w"></div></div><div class="card"><h2>Hours to fix, by ward</h2><div id="h"></div></div></div><h2>Open</h2>' + open.map(j => card(j)).join('');
+  ui.bars(root.querySelector('#w'), wards.map(w => ({ label: w, value: open.filter(j => j.ward === w).length })).filter(r => r.value)); ui.bars(root.querySelector('#h'), wards.map(w => ({ label: w, value: avg(done.filter(j => j.ward === w)) })).filter(r => r.value));
+}
+const draw = () => ({ support: fix, manager: overview })[tulu.me.role]?.() ?? report();
+root.addEventListener('click', async e => {
+  const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
+  if (b.id === 'new') { const s = ui.sheet('Report a fault', '<form><label for="what">What is broken?</label><input id="what" required maxlength="80"><label for="place">Where?</label><input id="place" required maxlength="60" placeholder="Bed 307"><label class="check"><input type="checkbox" id="stop">This stops work</label><p></p><button class="primary wide">Send to maintenance</button></form>'); s.el.querySelector('form').onsubmit = async e => { e.preventDefault(); const q = id => s.el.querySelector(id); await tulu.create('repairs', { what: q('#what').value.trim(), place: q('#place').value.trim(), ward: tulu.me.ward || 'Front office', stopsWork: q('#stop').checked, status: 'Open', askedBy: tulu.me.name, askedAt: now(), startedAt: '', doneAt: '', takenBy: '' }); s.close(); ui.toast('Maintenance has it'); draw(); }; return; }
+  if (d.start) { await tulu.update('repairs', d.start, { status: 'Started', startedAt: now(), takenBy: tulu.me.name }); return draw(); }
+  if (d.done) { const s = ui.sheet('Mark fixed', '<form><label for="cost">Cost in rupees, if any</label><input id="cost" inputmode="numeric" maxlength="8"><p></p><button class="primary wide">Mark fixed</button></form>'); s.el.querySelector('form').onsubmit = async e => { e.preventDefault(); await tulu.update('repairs', d.done, { status: 'Done', doneAt: now(), cost: Number(s.el.querySelector('#cost').value.replace(/[^0-9]/g, '')) || 0 }); s.close(); ui.toast('Fixed. The ward can see it.'); draw(); }; }
+});
+tulu.onChange(draw); await draw();` } });
+
+// Four start out live, approved by made-up staff. Repairs also has an update waiting, so the approver has something to judge
+const APPROVED = { 'sample-repairs': ['Nandini Shah', 'Leadership', '', 'repairs'], 'sample-recovery': ['Nandini Shah', 'Leadership', 'Dr Kavita Rao', 'recovery'], 'sample-opd': ['Nandini Shah', 'Leadership', '', 'outpatients'], 'sample-beds': ['Nandini Shah', 'Leadership', '', 'beds'] };
+const OWNER = { 'sample-repairs': 'Maintenance', 'sample-recovery': 'Orthopaedics', 'sample-opd': 'Administration', 'sample-beds': 'Nursing', 'sample-policy': 'Front office' }, FIRST = { 'sample-opd': 'manager', 'sample-beds': 'nurse', 'sample-policy': 'nurse', 'sample-repairs': 'nurse' };
+// Who to show first for a role, where the first person on the staff list is not the right one
+const PERSON = { 'sample-repairs': { support: 'S23' } };
+function live(a) {
+  const l = APPROVED[a.id]; if (!l) return a; const m = structuredClone(a.manifest), code = structuredClone(a.code);
+  if (a.id === 'sample-repairs') { delete m.grants.frontdesk; m.hide = {}; m.jobs = m.jobs.filter(j => j.role !== 'frontdesk'); m.screens[0].what = 'Nurses report a fault and see its progress'; m.rules[2] = 'Everyone who uses the tool sees the cost'; a.version = 2; a.versions = [{ v: 1, manifest: m, code, checks: null }]; a.chat.push({ t: 'user', text: 'Let the front desk report faults too, and hide the cost from both' }, { t: 'note', text: 'Changed by Tulu AI.' }); }
+  a.live = { v: 1, manifest: structuredClone(m), code, slug: l[3], by: l[0], pos: l[1], clin: l[2], at: a.at }; return a;
+}
+Tulu.SAMPLES = () => S.map(s => live({ ...structuredClone(s), manifest: Tulu.cleanManifest(s.manifest), sample: true, first: FIRST[s.id], people: PERSON[s.id] ?? {}, version: 1, versions: [], live: null, owner: OWNER[s.id], chat: [{ t: 'user', text: s.request }, { t: 'built', text: s.manifest.purpose }], at: '2026-12-27T00:00:00.000Z' }));
 }
