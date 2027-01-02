@@ -15,7 +15,12 @@ function paint() {
   brand.solid = solid(brand.color); const s = document.documentElement.style; s.setProperty('--brand', brand.solid); s.setProperty('--brand-night', bright(brand.solid));
   const a = document.querySelector('.logo'); if (a) a.innerHTML = Tulu.brandMark() + `<span>${esc(brand.name)}</span>`; document.title = brand.name + ' tools';
 }
+// Claude's own features, when this page really runs inside Claude. A file preview can have a window.claude that offers nothing
+const inClaude = typeof window.claude?.use === 'function';
+// If a script stops before the first screen is drawn, say so instead of "Opening…" for ever
+addEventListener('error', () => { const b = document.querySelector('#view > .boot'); if (b) b.innerHTML = '<b>This preview cannot run the page.</b><br>Download the file, then open it in Chrome or Edge.'; });
 window.Tulu = {
+  inClaude, use: async name => { try { return inClaude ? await window.claude.use(name) ?? null : null; } catch { return null; } },
   brand, brandMark: () => brand.logo ? `<img src="${esc(brand.logo)}" alt="" height="44">` : TULU,
   setBrand(x) { const b = { name: x.name, color: x.color, logo: x.logo }; Object.assign(brand, b); paint(); return set('tulu.brand', b); },
   clearBrand() { set('tulu.brand', null); set('tulu.hospital', null); for (const k of ['name', 'color', 'logo']) brand[k] = DEFAULT[k]; paint(); },

@@ -26,7 +26,7 @@ function load() { apps = LOCAL.get('tulu.apps') ?? []; for (const s of Tulu.SAMP
 const fresh = a => { const s = SAMPLE[a.id]; if (s) { for (const m of [a.manifest, a.live?.manifest]) if (m) { if (!m.jobs?.length) m.jobs = copy(s.manifest.jobs); m.outcome ??= copy(s.manifest.outcome); if (!m.next?.length) m.next = copy(s.manifest.next); } a.people ??= s.people; } if (a.checks && !a.checks.items.some(i => i.id === 'job')) a.checks = null; if (a.live && !a.live.v) Object.assign(a.live, { v: a.version, manifest: a.manifest, code: a.code }); };
 const ready = a => { if (a.manifest && a.code && !store.apps[a.id]) Tulu.plantSeed(store, a); };
 async function connect() {
-  db = await window.claude?.use('db') ?? null; if (!db) { dbDone = true; if (location.hash.startsWith('#use-') && !ui.using) route(); return; }
+  db = await Tulu.use('db'); if (!db) { dbDone = true; if (location.hash.startsWith('#use-') && !ui.using) route(); return; }
   try { const snap = await db.collection('apps').get(); let changed = false;
     for (const d of snap.docs) { let a; try { a = JSON.parse(d.data().json); } catch { continue; } if (!a?.id || a.id !== d.id) continue; a.synced = true; const i = apps.findIndex(x => x.id === a.id); if (i < 0) apps.push(a); else if ((a.at || '') > (apps[i].at || '')) apps[i] = a; else continue; ready(a); fresh(a); changed = true; }
     if (!snap.metadata?.fromCache) { const there = new Set(snap.docs.map(d => d.id)), n = apps.length; apps = apps.filter(a => !a.synced || a.sample || there.has(a.id)); changed ||= n !== apps.length; }
@@ -65,7 +65,7 @@ function follow() {
 /* ---------- the AI: Claude inside Claude, or the visitor's own key anywhere else ---------- */
 const { llm } = Tulu, needsAI = () => llm.on && !llm.ready();
 const connectAI = then => llm.open($('#modal'), ok => { if (location.hash === '#build') paintBuild(); say(ok ? 'Connected.' : 'Key removed.'); if (ok) then?.(); });
-const gotSample = window.claude ? window.claude.use('sample').catch(() => null) : Promise.resolve(null);
+const gotSample = Tulu.use('sample');
 const WHY = { not_granted: 'Tulu needs your permission to use Claude. Reload the page and choose Allow.', sampling_disabled: 'Claude is not available for this account.', rate_limited: 'Claude is busy or your usage limit is reached. Try again in a few minutes.', session_expired: 'Sign in to Claude again, then retry.', refused: 'Claude declined this request. Try wording it differently.', invalid_json: 'The answer came back incomplete. Try again.', none: 'Claude is not available on this page.' };
 async function claudeCall(prompt, opts = {}) { if (llm.on) { const r = await llm.ask(prompt, opts); if (!opts.json) return r; const j = !r.truncated && ai.json(r.text); if (!j) throw { code: 'invalid_json' }; return j; }
   const s = await gotSample; if (!s) throw { code: 'none' }; return opts.json ? s.json(prompt, { cache: false, signal: opts.signal, effort: opts.effort }) : s(prompt, { cache: false, signal: opts.signal, onText: opts.onText }); }
@@ -305,7 +305,7 @@ async function approve(a) {
 
 /* ---------- live: a web address staff can open ---------- */
 // On its own web address the page links to itself. Inside Claude it links to the published page
-const OWN = !window.claude && /^https?:$/.test(location.protocol), PAGE = OWN ? location.href.split('#')[0] : Tulu.brand.page;
+const OWN = !Tulu.inClaude && /^https?:$/.test(location.protocol), PAGE = OWN ? location.href.split('#')[0] : Tulu.brand.page;
 const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'app';
 function address(a) {
   const link = `${PAGE}#use-${a.id}`, q = qrcode(0, 'M'); q.addData(link); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
