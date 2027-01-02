@@ -334,6 +334,8 @@ const setPerson = (id, x) => { const p = store.core.staff.find(s => s.id === id)
 const noteAccess = (p, what) => log({ at: new Date().toISOString(), app: 'people', appName: 'Access', who: 'You', role: '', action: 'Set', what: `${p.name}: ${what}`, ok: true, why: '' });
 
 /* ---------- actions ---------- */
+// Inside a file preview, a plain #link can lead to a blank page. Moving between screens by script works there too
+document.addEventListener('click', e => { const l = e.target.closest('a[href^="#"]'); if (!l || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); go(l.getAttribute('href').slice(1)); });
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, a = ui.app;
   if (d.use) return copyTool(d.use);
