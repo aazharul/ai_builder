@@ -9,7 +9,7 @@ const PROVIDERS = {
   openrouter: { name: 'OpenRouter (most other AIs)', short: 'OpenRouter', url: 'https://openrouter.ai/api/v1', keys: 'https://openrouter.ai/settings/keys', models: [], keep: /./ },
   other:      { name: 'Another provider', short: 'your provider', url: '', models: [], keep: /./, note: 'It must accept OpenAI-style requests, and calls from a web page.' },
 };
-const SLOT = 'tulu.ai-key', on = !window.claude;
+const SLOT = 'tulu.ai-key', on = !Tulu.inClaude;
 const read = () => { for (const s of [() => sessionStorage, () => localStorage]) try { const c = JSON.parse(s().getItem(SLOT)); if (c && PROVIDERS[c.p] && c.key && c.model) return c; } catch {} return null; };
 const forget = () => { conn = null; for (const s of [() => sessionStorage, () => localStorage]) try { s().removeItem(SLOT); } catch {} };
 const keep = (c, stay) => { forget(); conn = { ...c, stay }; try { (stay ? localStorage : sessionStorage).setItem(SLOT, JSON.stringify(conn)); } catch {} };
