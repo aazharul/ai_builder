@@ -1,6 +1,6 @@
 # Tulu prototype
 
-Clickable prototype of Tulu Health's "Your hospital's AI team". Plain HTML, CSS and JavaScript, no build step.
+Clickable prototype of Tulu: a hospital describes a tool, Tulu builds and tests it, a named person approves it, staff use it. Plain HTML, CSS and JavaScript, no build step.
 
 - [Open on GitHub](https://aazharul.github.io/ai_builder/): no sign-in. Add your own AI key in Settings to build tools
 - [Open in Claude](https://claude.ai/artifact/8dtCSau2qQGDPkh9U2y93o): builds with your Claude account, no key needed
@@ -30,11 +30,12 @@ Open **Settings**, choose a provider and paste an API key. OpenAI is the default
 
 | File | What it does |
 | --- | --- |
-| `js/team.js` | Home, workshop, catalogue, two people side by side, monthly review, who runs it |
-| `js/app.js` | Routing, the app builder, going live, access screen, syncing |
+| `js/brand.js` | The hospital's name, logo and colour. Every screen and tool follows it |
+| `js/team.js` | Home, problem list, two people side by side, monthly review |
+| `js/app.js` | Routing, the builder, approval, access, security answers, settings, syncing |
 | `js/platform.js` | Made-up hospital, roles, hospital policy, and the gate every record request goes through |
 | `js/sandbox.js` | Locked frame that AI-written tools run in, and the safety checks |
-| `js/samples.js` | The four example tools |
+| `js/samples.js` | The five ready tools |
 | `js/builder.js` | AI prompts and reading the answers |
 | `js/llm.js` | Settings form for your own key, and calls to each AI provider |
 | `js/data.js`, `js/datapage.js` | File import, patient matching, data sources |
@@ -45,6 +46,9 @@ Open **Settings**, choose a provider and paste an API key. OpenAI is the default
 - AI-written code never gets network access or direct data access. It can only call `tulu.*` and `ui.*`.
 - Hospital policy in `platform.js` caps what any tool can give a role.
 - The tool never diagnoses, suggests treatment or ranks patients.
+- Never show a test score. List what passed, what failed and what nobody tested.
+- Any change to a tool clears its tests. Access can be taken away at once, but giving it needs approval.
+- Never commit a customer's name or logo. This repository is public.
 - Keep copy short: one headline and one line per screen.
 
 ## Test

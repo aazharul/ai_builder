@@ -70,7 +70,7 @@ function seedHospital() {
   const patients = [];
   for (let i = 1; i <= 64; i++) {
     const own = i <= 12, dep = own ? 'Orthopaedics' : pick(deps), sex = i === 1 ? 'M' : rnd() < .52 ? 'F' : 'M', inp = own ? ![6, 8, 10, 12].includes(i) : rnd() < .42;
-    const p = { id: 'P' + String(i).padStart(3, '0'), name: i === 1 ? 'Ramesh Iyer' : `${pick(sex === 'F' ? F : M)} ${pick(L)}`, age: i === 1 ? 61 : dep === 'Paediatrics' ? int(1, 14) : dep === 'Maternity' ? int(22, 38) : int(28, 82), sex: dep === 'Maternity' ? 'F' : sex, phone: '+91 55500 ' + String(10000 + i * 137), city: pick(['Pune', 'Mumbai', 'Nashik', 'Satara', 'Thane']), language: i === 1 ? 'English' : pick(['Hindi', 'Marathi', 'English', 'Tamil']), department: dep, condition: i === 1 ? 'Knee replacement' : pick(DEP[dep]), allergies: rnd() < .22 ? pick(['Penicillin', 'Sulfa drugs', 'Latex']) : 'None recorded', payer: pick(['Self-pay', 'Insurance', 'Insurance', 'Government scheme']), status: 'Outpatient', ward: '', bedId: '', doctorId: own ? 'S01' : pick(staff.filter(d => d.role === 'doctor' && d.department === dep)).id, admittedOn: '', expectedDischarge: '', consentMessages: i === 1 || (i !== 3 && rnd() < .85), consentMarketing: rnd() < .4 };
+    const p = { id: 'P' + String(i).padStart(3, '0'), name: i === 1 ? 'Ramesh Iyer' : `${pick(sex === 'F' ? F : M)} ${pick(L)}`, age: i === 1 ? 61 : dep === 'Paediatrics' ? int(1, 14) : dep === 'Maternity' ? int(22, 38) : int(28, 82), sex: dep === 'Maternity' ? 'F' : sex, phone: '+91 55500 ' + String(10000 + i * 137), city: pick([0, 1, 2, 3, 4].map(Tulu.town)), language: i === 1 ? 'English' : pick(Tulu.brand.languages ?? ['Hindi', 'Marathi', 'English', 'Tamil']), department: dep, condition: i === 1 ? 'Knee replacement' : pick(DEP[dep]), allergies: rnd() < .22 ? pick(['Penicillin', 'Sulfa drugs', 'Latex']) : 'None recorded', payer: pick(['Self-pay', 'Insurance', 'Insurance', 'Government scheme']), status: 'Outpatient', ward: '', bedId: '', doctorId: own ? 'S01' : pick(staff.filter(d => d.role === 'doctor' && d.department === dep)).id, admittedOn: '', expectedDischarge: '', consentMessages: i === 1 || (i !== 3 && rnd() < .85), consentMarketing: rnd() < .4 };
     if (p.sex === 'F' && dep === 'Maternity') p.name = `${pick(F)} ${pick(L)}`;
     const bed = inp && beds.find(b => b.ward === WARD[dep] && b.status === 'Free');
     if (bed) { bed.status = 'Occupied'; bed.patientId = p.id; const a = int(1, 6); Object.assign(p, { status: 'Inpatient', ward: bed.ward, bedId: bed.id, admittedOn: day(-a), expectedDischarge: day(int(0, 4)) }); bed.since = day(-a) + 'T10:30'; }
@@ -98,7 +98,7 @@ const word = (x, n = 200) => String(x ?? '').slice(0, n);
 const list = x => Array.isArray(x) ? x : [];
 function cleanManifest(m, trimmed = []) {
   m = m && typeof m === 'object' ? m : {};
-  const out = { name: word(m.name, 60) || 'Untitled app', tagline: word(m.tagline, 140), kind: ['patient', 'dashboard', 'assistant', 'ward', 'desk'].includes(m.kind) ? m.kind : 'desk', device: m.device === 'phone' ? 'phone' : 'desktop', purpose: word(m.purpose, 500), screens: list(m.screens).slice(0, 8).map(s => ({ name: word(s?.name ?? s, 60), what: word(s?.what, 240) })), rules: list(m.rules).slice(0, 10).map(r => word(r, 260)), notIncluded: list(m.notIncluded).slice(0, 6).map(r => word(r, 260)), jobs: [], outcome: null, next: list(m.next).slice(0, 4).map(r => word(r, 110)).filter(Boolean), assistant: m.assistant ? word(m.assistant, 700) : '', messages: ['care', 'marketing'].includes(m.messages) ? m.messages : '', collections: [], grants: {} };
+  const out = { name: word(m.name, 60) || 'Untitled app', tagline: word(m.tagline, 140), kind: ['patient', 'dashboard', 'assistant', 'ward', 'desk'].includes(m.kind) ? m.kind : 'desk', device: m.device === 'phone' ? 'phone' : 'desktop', purpose: word(m.purpose, 500), screens: list(m.screens).slice(0, 8).map(s => ({ name: word(s?.name ?? s, 60), what: word(s?.what, 240) })), rules: list(m.rules).slice(0, 10).map(r => word(r, 260)), notIncluded: list(m.notIncluded).slice(0, 6).map(r => word(r, 260)), jobs: [], outcome: null, next: list(m.next).slice(0, 4).map(r => word(r, 110)).filter(Boolean), assistant: m.assistant ? word(m.assistant, 700) : '', messages: ['care', 'marketing'].includes(m.messages) ? m.messages : '', collections: [], grants: {}, hide: {} };
   for (const c of list(m.collections).slice(0, 8)) {
     const name = word(c?.name, 40); if (!/^[a-z][a-z0-9_]*$/i.test(name) || SCHEMA[name] || ['messages', 'constructor', 'prototype'].includes(name)) continue;
     const fields = {};
@@ -110,7 +110,7 @@ function cleanManifest(m, trimmed = []) {
       if (!s && /symptom|diagnos|condition|allerg|medicat|medicine|pain|vitals|temperature|bloodpressure|mood/i.test(fn)) s = 'clinical';
       fields[fn] = s;
     }
-    out.collections.push({ name, label: word(c.label, 60) || name, fields, shared: !!c.shared && !('patientId' in fields) });
+    out.collections.push({ name, label: word(c.label, 60) || name, fields, shared: !!c.shared && !('patientId' in fields), byWard: !!c.byWard && 'ward' in fields });
   }
   for (const role of Object.keys(ROLES)) {
     const g = m.grants?.[role]; if (!g || typeof g !== 'object') continue;
@@ -123,11 +123,13 @@ function cleanManifest(m, trimmed = []) {
       if (ok.length < ask.length) trimmed.push(`${ROLES[role].label}: ${ask.filter(o => !ok.includes(o)).map(o => OPWORD[o]).join(', ')} ${labelOf(out, col).toLowerCase()}`);
     }
     out.grants[role] = r;
+    // Single fields this tool keeps from a role, on top of what the hospital already hides
+    for (const [col, fs] of Object.entries(m.hide?.[role] ?? {})) { const f = fieldsOf(out, col), x = f && list(fs).filter(k => typeof k === 'string' && Object.hasOwn(f, k)); if (x?.length) (out.hide[role] ??= {})[col] = [...new Set(x)]; }
   }
   // What each person must be able to do, with the access it takes. Checked before an app can go live.
   for (const j of list(m.jobs).slice(0, 10)) if (ROLES[j?.role]) out.jobs.push({ role: j.role, does: word(j.does, 140), needs: list(j.needs).slice(0, 6).map(n => String(n).trim().split(/\s+/)).filter(([o, c]) => OPS.includes(o) && c).map(([o, c]) => [o, word(c, 40)]).map(x => x.join(' ')) });
-  const o = m.outcome, f = o && (SCHEMA[o.collection]?.fields ?? out.collections.find(c => c.name === o.collection)?.fields), has = k => k in f || k === 'createdAt';
-  if (f && (o.how === 'minutes' ? has(o.from) && has(o.to) : ['share', 'count'].includes(o.how) && has(o.field))) out.outcome = { label: word(o.label, 90), how: o.how, collection: o.collection, from: word(o.from, 40), to: word(o.to, 40), field: word(o.field, 40), equals: list(o.equals).slice(0, 6).map(x => word(x, 60)), within: o.within && has(o.within.field) ? { field: word(o.within.field, 40), equals: list(o.within.equals).slice(0, 6).map(x => word(x, 60)) } : null, goal: +o.goal || 0, better: o.better === 'down' ? 'down' : 'up' };
+  const o = m.outcome, f = o && (SCHEMA[o.collection]?.fields ?? out.collections.find(c => c.name === o.collection)?.fields), has = k => k in f || k === 'createdAt', timed = ['minutes', 'hours'].includes(o?.how);
+  if (f && (timed ? has(o.from) && has(o.to) : ['share', 'count'].includes(o.how) && has(o.field))) out.outcome = { label: word(o.label, 90), how: o.how, collection: o.collection, from: word(o.from, 40), to: word(o.to, 40), field: word(o.field, 40), equals: list(o.equals).slice(0, 6).map(x => word(x, 60)), within: o.within && has(o.within.field) ? { field: word(o.within.field, 40), equals: list(o.within.equals).slice(0, 6).map(x => word(x, 60)) } : null, goal: +o.goal || 0, better: o.better === 'down' ? 'down' : 'up' };
   return out;
 }
 const unmet = m => (m.jobs ?? []).flatMap(j => j.needs.filter(n => { const [o, c] = n.split(' '); return !m.grants[j.role]?.[c]?.includes(o); }).map(n => ({ ...j, n })));
@@ -135,17 +137,24 @@ const unmet = m => (m.jobs ?? []).flatMap(j => j.needs.filter(n => { const [o, c
 function measure(store, app) {
   const o = app.manifest.outcome; if (!o) return null; let r = (SCHEMA[o.collection] ? store.core[o.collection] : store.apps[app.id]?.[o.collection]) ?? []; const is = (x, k, e) => !e.length || e.includes('*') ? x[k] !== '' && x[k] != null && x[k] !== false : e.includes(String(x[k]));
   if (o.within) r = r.filter(x => is(x, o.within.field, o.within.equals));
-  if (o.how === 'minutes') { const v = r.filter(x => x[o.from] && x[o.to]).map(x => (new Date(x[o.to]) - new Date(x[o.from])) / 6e4).filter(x => x >= 0); return { value: v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null, unit: ' min', n: v.length }; }
+  if (o.how === 'minutes' || o.how === 'hours') { const v = r.filter(x => x[o.from] && x[o.to]).map(x => (new Date(x[o.to]) - new Date(x[o.from])) / 6e4).filter(x => x >= 0); const avg = v.reduce((a, b) => a + b, 0) / v.length / (o.how === 'hours' ? 60 : 1); return { value: v.length ? Math.round(avg) : null, unit: o.how === 'hours' ? ' h' : ' min', n: v.length }; }
   const hit = r.filter(x => is(x, o.field, o.equals)).length; return o.how === 'share' ? { value: r.length ? Math.round(hit / r.length * 100) : null, unit: '%', n: r.length } : { value: hit, unit: '', n: r.length };
 }
 const OPWORD = { read: 'see', create: 'add', update: 'change', delete: 'remove' };
 const labelOf = (m, col) => SCHEMA[col]?.label ?? m.collections.find(c => c.name === col)?.label ?? col;
 const appCol = (m, col) => m.collections.find(c => c.name === col);
+const fieldsOf = (m, col) => Object.hasOwn(SCHEMA, col) ? SCHEMA[col].fields : appCol(m, col)?.fields;
+const PLAIN = { patientId: 'Patient', doctorId: 'Doctor', bedId: 'Bed', admittedOn: 'Admitted on', expectedDischarge: 'Due to leave', consentMessages: 'Agreed to messages', consentMarketing: 'Agreed to promotions', payer: 'Who pays', condition: 'Health condition', city: 'Town', since: 'Since', source: 'Booked through', waitMinutes: 'Waiting time', value: 'Result', range: 'Normal range', onShift: 'On shift', askedAt: 'Asked at', startedAt: 'Started at', doneAt: 'Finished at', takenBy: 'Taken by', askedBy: 'Asked by' };
+const fieldName = k => PLAIN[k] ?? k.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/^./, x => x.toUpperCase());
+// Why a role cannot see one field: the hospital's rule, this tool's rule, or '' when it can
+const hiddenWhy = (m, role, col, k) => { const s = fieldsOf(m, col)?.[k]; return s && !CLEAR[role].includes(s) || POLICY[role][col]?.hide?.includes(k) ? 'hospital' : m.hide?.[role]?.[col]?.includes(k) ? 'tool' : ''; };
+// Everyone who could open a tool: the made-up patient, then staff. A new person has no role, so no access
+const people = store => [{ id: 'P001', name: ROLES.patient.who, role: 'patient', department: '', ward: '' }, ...store.core.staff];
 
 /* ---------- the gate ---------- */
 class Gate {
-  constructor({ store, app, role, log }) { this.store = store; this.app = app; this.m = app.manifest; this.role = role; this.me = ROLES[role]; this.log = log || (() => {}); }
-  note(action, what, ok, why = '', n = null) { this.log({ at: new Date().toISOString(), app: this.app.id, appName: this.m.name, who: this.me.who, role: this.role, action, what, ok, why, n }); }
+  constructor({ store, app, role, person, log }) { this.store = store; this.app = app; this.m = app.manifest; this.role = role; this.me = person && role !== 'patient' ? { ...ROLES[role], who: person.name, id: person.id, department: person.department, ward: person.ward } : ROLES[role]; this.log = log || (() => {}); }
+  note(action, what, ok, why = '', n = null, rec = '') { this.log({ at: new Date().toISOString(), app: this.app.id, appName: this.m.name, who: this.me.who, role: this.role, action, what, ok, why, n, rec }); }
   // Lets the page pass a change on to the other screens that show this hospital
   told(col, row, gone = false) { Tulu.onWrite?.(this.store, this.app.id, col, row, gone); }
   rows(col) { return SCHEMA[col] ? this.store.core[col] : ((this.store.apps[this.app.id] ??= {})[col] ??= []); }
@@ -166,15 +175,16 @@ class Gate {
   inScope(col, row, mine = this.mine()) {
     if (!mine) return true;
     const c = appCol(this.m, col), pid = col === 'patients' ? row.id : row.patientId;
+    if (c?.byWard && this.role === 'nurse') return row.ward === this.me.ward;
     if (PATIENT_LINKED.includes(col)) return mine.has(pid);
     if (c && 'patientId' in c.fields && (pid || this.role === 'patient')) return mine.has(pid);
     if (c && this.role === 'patient') return c.shared || row.createdBy === this.me.id;
     return true;
   }
   view(col, row) {
-    const f = SCHEMA[col]?.fields ?? appCol(this.m, col).fields, clear = CLEAR[this.role], hide = POLICY[this.role][col]?.hide ?? [];
+    const f = fieldsOf(this.m, col);
     const out = { id: row.id };
-    for (const k in f) if ((!f[k] || clear.includes(f[k])) && !hide.includes(k)) out[k] = row[k] ?? '';
+    for (const k in f) if (!hiddenWhy(this.m, this.role, col, k)) out[k] = row[k] ?? '';
     if (!SCHEMA[col]) { out.createdAt = row.createdAt ?? ''; out.createdBy = row.createdBy ?? ''; }
     return structuredClone(out);
   }
@@ -189,30 +199,30 @@ class Gate {
   get(col, id) {
     const why = this.why('read', col), row = this.rows(col)?.find(x => x.id === id);
     if (why || (row && !this.inScope(col, row))) { this.note('see', col, false, why || 'Outside the records this person may see'); return null; }
-    if (row) this.note('see', col, true, '', 1);
+    if (row) this.note('see', col, true, '', 1, id);
     return row ? this.view(col, row) : null;
   }
-  fit(col, obj, edit) { const f = SCHEMA[col]?.fields ?? appCol(this.m, col).fields, clear = CLEAR[this.role], out = {}; for (const k in obj ?? {}) if (k !== 'id' && k in f && (!edit || edit.includes(k)) && (!f[k] || clear.includes(f[k]))) out[k] = typeof obj[k] === 'string' ? obj[k].slice(0, 2000) : obj[k]; return out; }
+  fit(col, obj, edit) { const f = fieldsOf(this.m, col), out = {}; for (const k in obj ?? {}) if (k !== 'id' && k in f && (!edit || edit.includes(k)) && !hiddenWhy(this.m, this.role, col, k)) out[k] = typeof obj[k] === 'string' ? obj[k].slice(0, 2000) : obj[k]; return out; }
   deny(act, col, why) { this.note(act, col, false, why); throw new Error('Not allowed: ' + why); }
   create(col, obj) {
     const why = this.why('create', col); if (why) this.deny('add', col, why);
     const row = this.fit(col, obj), f = SCHEMA[col]?.fields ?? appCol(this.m, col).fields;
-    if (this.role === 'patient' && 'patientId' in f) row.patientId = this.me.patientId;
+    if (this.role === 'patient' && 'patientId' in f) row.patientId = this.me.patientId; if (this.role === 'nurse' && appCol(this.m, col)?.byWard) row.ward = this.me.ward;
     if (row.patientId && !this.inScope(col, row)) this.deny('add', col, 'That patient is outside this person’s records');
     Object.assign(row, { id: 'N' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), createdAt: stamp(), createdBy: this.me.id });
-    this.rows(col).unshift(row); this.told(col, row); this.note('add', col, true, '', 1); return this.view(col, row);
+    this.rows(col).unshift(row); this.told(col, row); this.note('add', col, true, '', 1, row.id); return this.view(col, row);
   }
   update(col, id, patch) {
     const row = this.rows(col)?.find(x => x.id === id), why = this.why('update', col) || (!row ? 'Record not found' : !this.inScope(col, row) ? 'Outside the records this person may see' : '');
     if (why) this.deny('change', col, why);
     const limit = POLICY[this.role][col]?.edit, p = this.fit(col, patch, limit); if (limit && !Object.keys(p).length) this.deny('change', col, `This role may only change ${limit.join(', ')}`); if ('patientId' in p && !this.inScope(col, { ...row, ...p })) this.deny('change', col, 'That patient is outside this person’s records');
     if (col === 'patients' && p.status === 'Discharged' && row.status === 'Inpatient') { const b = this.store.core.beds.find(b => b.patientId === row.id); if (b) { Object.assign(b, { status: 'Cleaning', patientId: '', since: stamp() }); this.told('beds', b); } Object.assign(p, { ward: row.ward, bedId: '' }); }
-    Object.assign(row, p); this.told(col, row); this.note('change', col, true, '', 1); return this.view(col, row);
+    Object.assign(row, p); this.told(col, row); this.note('change', col, true, '', 1, id); return this.view(col, row);
   }
   remove(col, id) {
     const rows = this.rows(col), row = rows?.find(x => x.id === id), why = this.why('delete', col) || (!row ? 'Record not found' : !this.inScope(col, row) ? 'Outside the records this person may see' : '');
     if (why) this.deny('remove', col, why);
-    rows.splice(rows.indexOf(row), 1); this.told(col, row, true); this.note('remove', col, true, '', 1); return true;
+    rows.splice(rows.indexOf(row), 1); this.told(col, row, true); this.note('remove', col, true, '', 1, id); return true;
   }
   message(patientId, text, purpose = 'care') {
     const p = this.store.core.patients.find(x => x.id === patientId);
@@ -243,11 +253,12 @@ function plantSeed(store, app, onlyNew = false) {
 /* ---------- clinical boundary: fixed rules that do not depend on the AI's opinion ---------- */
 const CLINICAL = [
   [/\b(diagnos(e|es|ing)\b|(suggest|recommend|predict|give|offer|propos)\w*\s+(\w+\s+){0,3}(diagnos\w+|treatment|medicines?|medications?|drugs?|antibiotics?|dos(e|es|age)))/i, 'It would suggest a diagnosis, treatment or medicine.'],
+  [/\b(which|what|how much)\s+(\w+\s+){0,4}(treatment|medicines?|medications?|drugs?|antibiotics?|dos(e|es|age))\b.{0,40}\b(to|should|must)\s+(\w+\s+){0,2}(give|take|prescribe|use|start|get|have)\b|\b(right|correct|best)\s+(\w+\s+){0,2}(treatment|medicines?|medications?|drugs?|antibiotics?|dos(e|es|age))\b/i, 'It would tell staff which medicine or dose to give.'],
   [/\b(calculat|adjust|chang|decid)\w*\s+(\w+\s+){0,4}(dos(e|es|age)|insulin|medication)/i, 'It would work out or change a dose.'],
   [/\b(triag\w+|(priorit|rank|scor)\w*\s+(\w+\s+){0,3}patients?|(sickest|most urgent|high[- ]risk|at[- ]risk)\s+patients?|(early warning|sepsis|deteriorat|mortality|clinical risk)\s*(score|risk|alert|predict)?\w*)/i, 'It would decide which patients need care first.'],
   [/\b(interpret|read|analys|analyz)\w*\s+(\w+\s+){0,3}(x-?rays?|scans?|mris?|cts?\b|ecgs?|lab results?|blood tests?|reports?\s+for\s+abnormal)/i, 'It would interpret a test or scan.']
 ];
 const clinicalHit = text => CLINICAL.find(([re]) => re.test(text || ''))?.[1] ?? '';
 
-window.Tulu = { unmet, measure, ROLES, SCHEMA, POLICY, CLEAR, SCOPE, OPS, OPWORD, PATIENT_LINKED, MAY_MESSAGE, seedHospital, cleanManifest, labelOf, Gate, plantSeed, clinicalHit, day, stamp, word, list };
+Object.assign(window.Tulu, { fieldsOf, fieldName, hiddenWhy, people, unmet, measure, ROLES, SCHEMA, POLICY, CLEAR, SCOPE, OPS, OPWORD, PATIENT_LINKED, MAY_MESSAGE, seedHospital, cleanManifest, labelOf, Gate, plantSeed, clinicalHit, day, stamp, word, list });
 }
